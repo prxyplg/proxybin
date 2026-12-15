@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ProxyBin</title>
+  <style>
+    :root {
+      --bg: #111317;
+      --surface: #181b20;
+      --surface-subtle: #22262e;
+      --surface-hover: #2a2f39;
+      --border: #262a33;
+      --border-hover: #363c48;
+      --text-main: #e4e7ec;
+      --text-muted: #8b92a1;
+      --text-dim: #5d6473;
+      --accent: #e4e7ec;
+      --accent-hover: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background-color: var(--bg);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ================= 3-SECOND MINIMAL DARK LOADING SCREEN ================= */
+    #loader-screen {
+      position: fixed;
+      inset: 0;
+      background-color: var(--bg);
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+
+    #loader-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .loader-logo {
+      width: 68px;
+      height: 68px;
+      margin-bottom: 16px;
+      animation: gentleFloat 2s ease-in-out infinite;
+    }
+
+    @keyframes gentleFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+
+    .loader-title {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      color: var(--text-main);
+      margin-bottom: 18px;
+    }
+
+    .progress-track {
+      width: 180px;
+      height: 4px;
+      background: var(--border);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--text-muted);
+      border-radius: 99px;
+      animation: fillBar 3s linear forwards;
+    }
+
+    @keyframes fillBar {
+      0% { width: 0%; }
+      100% { width: 100%; }
+    }
+
+    /* ================= MAIN CONTAINER ================= */
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 44px 20px 64px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding-bottom: 22px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 22px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+      color: var(--text-main);
+    }
+
+    .meta-pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 5px 11px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    /* ================= SEARCH BAR ================= */
+    .controls {
+      margin-bottom: 20px;
+    }
+
+    .search-box {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 11px 15px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .search-box::placeholder {
+      color: var(--text-dim);
+    }
+
+    .search-box:focus {
+      border-color: var(--border-hover);
+    }
+
+    /* ================= LINK CARDS ================= */
+    .link-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      transition: border-color 0.15s ease;
+    }
+
+    .card:hover {
+      border-color: var(--border-hover);
+    }
+
+    .card-main {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 3px;
+    }
+
+    .card-url {
+      display: block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      text-decoration: none;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 6px;
+    }
+
+    .card-url:hover {
+      color: var(--text-main);
+      text-decoration: underline;
+    }
+
+    .card-timestamp {
+      font-size: 0.76rem;
+      color: var(--text-dim);
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      background: var(--surface-subtle);
+      color: var(--text-main);
+      border: 1px solid transparent;
+      padding: 7px 13px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn:hover {
+      background: var(--surface-hover);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #111317;
+      font-weight: 600;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 0.9rem;
+    }
+
+    @media (max-width: 580px) {
+      .card {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .card-actions {
+        width: 100%;
+      }
+      .btn {
+        flex: 1;
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ================= 3-SECOND LOADING SCREEN ================= -->
+  <div id="loader-screen">
+    <!-- Opened Delivery Box SVG Logo -->
+    <svg class="loader-logo" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M12 24L32 14L52 24L32 34L12 24Z" fill="#181b20"/>
+      <path d="M12 24L4 17L24 7L32 14L12 24Z" fill="#363c48" stroke="#8b92a1" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M52 24L60 17L40 7L32 14L52 24Z" fill="#363c48" stroke="#8b92a1" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M12 24L32 34V56L12 46V24Z" fill="#2a2f39" stroke="#8b92a1" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M52 24L32 34V56L52 46V24Z" fill="#22262e" stroke="#8b92a1" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M12 24L32 34L25 42L5 32L12 24Z" fill="#464e5d" stroke="#a0a7b5" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M52 24L32 34L39 42L59 32L52 24Z" fill="#3d4452" stroke="#a0a7b5" stroke-width="1.5" stroke-linejoin="round"/>
+    </svg>
+
+    <div class="loader-title">ProxyBin</div>
+    <div class="progress-track">
+      <div class="progress-fill"></div>
+    </div>
+  </div>
+
+  <!-- ================= MAIN INTERFACE ================= -->
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="brand-icon">
+          <svg viewBox="0 0 64 64" width="100%" height="100%" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 24L32 14L52 24L32 34L12 24Z" fill="#181b20"/>
+            <path d="M12 24L4 17L24 7L32 14L12 24Z" fill="#363c48" stroke="#8b92a1" stroke-width="1.5" stroke-linejoin="round"/>
+            <path d="M52 24L60 17L40 7L32 14L52 24Z" fill="#363c48" stroke="#8b92a1" stroke-width="1.5" stroke-linejoin="round"/>
+            <path d="M12 24L32 34V56L12 46V24Z" fill="#2a2f39" stroke="#8b92a1" stroke-width="1.5" stroke-linejoin="round"/>
+            <path d="M52 24L32 34V56L52 46V24Z" fill="#22262e" stroke="#8b92a1" stroke-width="1.5" stroke-linejoin="round"/>
+            <path d="M12 24L32 34L25 42L5 32L12 24Z" fill="#464e5d" stroke="#a0a7b5" stroke-width="1.5" stroke-linejoin="round"/>
+            <path d="M52 24L32 34L39 42L59 32L52 24Z" fill="#3d4452" stroke="#a0a7b5" stroke-width="1.5" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <h1>ProxyBin</h1>
+      </div>
+
+      <div class="meta-pills">
+        <div class="pill" id="link-count">0 Links</div>
+        <div class="pill" id="last-sync">Synced</div>
+      </div>
+    </header>
+
+    <div class="controls">
+      <input
+        type="text"
+        id="search-input"
+        class="search-box"
+        placeholder="Search links..."
+        autocomplete="off"
+      />
+    </div>
+
+    <main id="link-container" class="link-grid"></main>
+  </div>
+
+  <script>
+    // =========================================================================
+    // ✏️ EDIT YOUR PROXYBIN LINKS & SETTINGS RIGHT HERE
+    // =========================================================================
+    const LAST_UPDATED = "Dec 15, 2026 • 2:12 PM";
+
+    const LINKS = [
+      {
+        title: "Interstellar",
+        url: "https://is5y.z13.web.core.windows.net",
+        timestamp: "Dec 15, 2026 at 2:12 PM"
+      },
+      {
+        title: "Interstellar",
+        url: "https://is51jb9.z13.web.core.windows.net",
+        timestamp: "Dec 15, 2026 at 2:12 PM"
+      },
+      {
+        title: "Interstellar",
+        url: "https://isqrvg7.z13.web.core.windows.net",
+        timestamp: "Dec 15, 2026 at 2:12 PM"
+      },
+      {
+        title: "Interstellar",
+        url: "https://iscka2.z13.web.core.windows.net/",
+        timestamp: "Dec 15, 2026 at 2:12 PM"
+      },
+      {
+        title: "Interstellar",
+        url: "https://isf78r.z13.web.core.windows.net/",
+        timestamp: "Dec 15, 2026 at 2:12 PM"
+      },
+      {
+        title: "Interstellar",
+        url: "https://isa14ea3.z13.web.core.windows.net/",
+        timestamp: "Dec 15, 2026 at 2:12 PM"
+      },
+      {
+        title: "Interstellar",
+        url: "https://is720408.z13.web.core.windows.net/",
+        timestamp: "Dec 15, 2026 at 2:12 PM"
+      },
+      {
+        title: "Lunar",
+        url: "https://utcm.z13.web.core.windows.net/",
+        timestamp: "Dec 15, 2026 at 2:12 PM"
+      },
+      {
+        title: "Lunar",
+        url: "https://haq9.z21.web.core.windows.net/",
+        timestamp: "Dec 15, 2026 at 2:12 PM"
+      },
+      {
+        title: "Lunar",
+        url: "https://gw1q.z9.web.core.windows.net/",
+        timestamp: "Dec 15, 2026 at 2:12 PM"
+      },
+      {
+        title: "Lunar",
+        url: "https://nqe9.z19.web.core.windows.net/",
+        timestamp: "Dec 15, 2026 at 2:12 PM"
+      },
+      {
+        title: "Margin",
+        url: "https://d3ob81qgfs16jg.cloudfront.net/",
+        timestamp: "Dec 15, 2026 at 2:12 PM"
+      },
+      {
+        title: "Margin",
+        url: "https://mgefc2db30.z13.web.core.windows.net/",
+        timestamp: "Dec 15, 2026 at 2:12 PM"
+      },
+      {
+        title: "Study Hub",
+        url: "https://deskhaven.z13.web.core.windows.net/",
+        timestamp: "Dec 15, 2026 at 2:12 PM"
+      },
+      {
+        title: "Study Hub",
+        url: "https://notelark.z13.web.core.windows.net/",
+        timestamp: "Dec 15, 2026 at 2:12 PM"
+      },
+      {
+        title: "Study Hub",
+        url: "https://inkhaven.z13.web.core.windows.net/",
+        timestamp: "Dec 15, 2026 at 2:12 PM"
+      },
+      {
+        title: "Lunar",
+        url: "https://icye.z5.web.core.windows.net/",
+        timestamp: "Dec 15, 2026 at 2:12 PM"
+      }
+      // To add a new link, copy a { ... }, block above and paste it here!
+    ];
+    // =========================================================================
+
+    // 1. Handle 3-Second Loading Screen
+    window.addEventListener("DOMContentLoaded", () => {
+      setTimeout(() => {
+        document.getElementById("loader-screen").classList.add("hidden");
+      }, 3000);
+    });
+
+    // 2. Initialize Header Info
+    document.getElementById("last-sync").textContent = "Updated " + LAST_UPDATED;
+    document.getElementById("link-count").textContent = `${LINKS.length} ${LINKS.length === 1 ? 'Link' : 'Links'}`;
+
+    // 3. Search Listener
+    let searchQuery = "";
+    document.getElementById("search-input").addEventListener("input", (e) => {
+      searchQuery = e.target.value.toLowerCase();
+      renderLinks();
+    });
+
+    // 4. Render Links Function
+    function renderLinks() {
+      const container = document.getElementById("link-container");
+      container.innerHTML = "";
+
+      const filtered = LINKS.filter(item =>
+        item.title.toLowerCase().includes(searchQuery) ||
+        item.url.toLowerCase().includes(searchQuery)
+      );
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="empty-state">No matching links found.</div>`;
+        return;
+      }
+
+      filtered.forEach(item => {
+        const card = document.createElement("div");
+        card.className = "card";
+
+        card.innerHTML = `
+          <div class="card-main">
+            <div class="card-title">${escapeHtml(item.title)}</div>
+            <a class="card-url" href="${item.url}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.url)}</a>
+            <div class="card-timestamp">${escapeHtml(item.timestamp)}</div>
+          </div>
+          <div class="card-actions">
+            <button class="btn" onclick="copyLink('${item.url.replace(/'/g, "\'")}', this)">Copy</button>
+            <a class="btn btn-primary" href="${item.url}" target="_blank" rel="noopener noreferrer">Open</a>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function copyLink(url, btn) {
+      navigator.clipboard.writeText(url);
+      const original = btn.textContent;
+      btn.textContent = "Copied";
+      setTimeout(() => btn.textContent = original, 1500);
+    }
+
+    // Initial render
+    renderLinks();
+  </script>
+</body>
+</html>
